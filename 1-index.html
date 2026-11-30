@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MoneyFlow</title>
+<style>
+:root{--bg:#f3f7f5;--card:#fff;--tx:#18241f;--mu:#68766f;--pr:#12805c;--bd:#dfe8e3;--ex:#d64545;--in:#12805c;--wa:#e0a100}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--card);border-bottom:1px solid var(--bd);padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;margin-inline-end:auto}
+button,select,input,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--bd);background:var(--card);border-radius:8px;padding:6px 10px;cursor:pointer}
+button.pr{background:var(--pr);color:#fff;border-color:var(--pr)}button.dg{color:var(--ex)}
+input,select{border:1px solid var(--bd);border-radius:8px;padding:6px 8px;background:#fff}
+nav{display:flex;gap:6px;padding:10px 14px;overflow-x:auto}nav button{white-space:nowrap}
+nav button.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+main{padding:0 14px 40px;max-width:1100px;margin:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.kpi,.box{background:var(--card);border-radius:12px;padding:12px}.kpi b{font-size:20px;display:block}.kpi span{color:var(--mu);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.box h4{margin:0 0 10px}
+.in{color:var(--in)}.ex{color:var(--ex)}
+table{width:100%;border-collapse:collapse}th,td{padding:7px;border-bottom:1px solid var(--bd);text-align:start;font-size:14px}.tw{overflow-x:auto;background:var(--card);border-radius:12px}
+.row{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13px}.row .l{width:100px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pb{flex:1;height:12px;background:var(--bd);border-radius:6px;overflow:hidden}.pb i{display:block;height:100%;background:var(--pr)}.pb i.w{background:var(--wa)}.pb i.o{background:var(--ex)}
+.row .v{flex:none;min-width:70px;text-align:end;font-size:12px}
+.donut{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.leg div{font-size:13px;margin:3px 0}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px}
+.cols{direction:ltr;display:flex;align-items:flex-end;gap:6px;height:150px;overflow-x:auto}.cols .c{flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10px;color:var(--mu)}
+.cols .p{display:flex;gap:2px;align-items:flex-end;height:120px}.cols .p i{display:block;width:12px;border-radius:3px 3px 0 0}
+dialog{border:none;border-radius:14px;padding:16px;width:min(420px,94vw);box-shadow:0 10px 40px #0004}
+dialog label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mu)}dialog input,dialog select{width:100%}
+.dlgb{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.empty{color:var(--mu);text-align:center;padding:12px;font-size:13px}.msg{color:var(--pr);font-size:13px;min-height:18px}
+.lock{max-width:340px;margin:80px auto;background:#fff;padding:20px;border-radius:14px;text-align:center}.lock input{width:100%;margin:10px 0}
+@media(max-width:600px){.cols .p i{width:8px}}
+</style>
+</head>
+<body>
+<header><h1>💰 MoneyFlow</h1><button id="addTx" class="pr" data-i="addTx"></button><button id="lang">EN</button></header>
+<nav id="tabs"></nav>
+<main id="view"></main>
+
+<dialog id="dlg"><form method="dialog" id="form"><h3 id="dtitle"></h3>
+ <label data-i="type"></label><select name="type"></select>
+ <label data-i="date"></label><input name="date" type="date" required>
+ <label data-i="amount"></label><input name="amount" type="number" step="0.01" min="0.01" required>
+ <label data-i="category"></label><select name="cat"></select>
+ <label data-i="note"></label><input name="note" maxlength="120">
+ <div class="dlgb"><button type="button" id="dDel" class="dg" data-i="del"></button><button type="button" id="dCancel" data-i="cancel"></button><button class="pr" id="dSave" data-i="save"></button></div></form></dialog>
+<dialog id="gdlg"><form method="dialog"><h3 id="gtitle"></h3><label id="glab"></label><input id="gname" maxlength="60"><label id="glab2"></label><input id="gnum" type="number" step="0.01" min="0">
+ <label data-i="deadline" id="glab3"></label><input id="gdate" type="date">
+ <div class="dlgb"><button type="button" id="gCancel" data-i="cancel"></button><button class="pr" id="gSave" data-i="save"></button></div></form></dialog>
+<input type="file" id="impFile" accept=".csv,.xlsx,.json" hidden>
+
+<script>
+const I18N={ar:{addTx:"+ عملية",dash:"الرئيسية",tx:"العمليات",cats:"التصنيفات",goals:"أهداف الادخار",reports:"التقارير",data:"البيانات",
+income:"دخل",expense:"مصروف",net:"صافي الشهر",balance:"الرصيد الكلي",rate:"نسبة الادخار",type:"النوع",date:"التاريخ",amount:"المبلغ",category:"التصنيف",note:"ملاحظة",save:"حفظ",cancel:"إلغاء",del:"حذف",edit:"تعديل",
+month:"الشهر",byCat:"المصروفات حسب التصنيف",limits:"حدود الإنفاق",noData:"لا توجد بيانات",noLimit:"بدون حد",limit:"الحد الشهري",over:"تجاوزت الحد!",near:"اقتربت من الحد",
+newCat:"تصنيف جديد",catName:"اسم التصنيف",catType:"نوع التصنيف",addCat:"إضافة",delCat:"حذف التصنيف؟ العمليات المرتبطة ستنقل إلى «أخرى».",other:"أخرى",
+newGoal:"+ هدف جديد",goalName:"اسم الهدف",target:"المبلغ المستهدف",saved:"المدخر",deposit:"إضافة مبلغ",depositAmt:"المبلغ المراد إضافته",deadline:"الموعد النهائي (اختياري)",done:"تم تحقيق الهدف 🎉",left:"متبقي",editGoal:"تعديل الهدف",
+last12:"آخر 12 شهراً",monthly:"تقرير شهري",total:"الإجمالي",search:"بحث...",all:"الكل",currency:"العملة",
+exCsv:"تصدير CSV",exXlsx:"تصدير Excel",exJson:"نسخة احتياطية JSON",imp:"استيراد (CSV / Excel / JSON)",imported:"تم استيراد {n} عملية",skipped:"تم تخطي {n} صف غير صالح",badFile:"ملف غير صالح",
+csvHint:"أعمدة الاستيراد: date, type, category, amount, note",secTitle:"الأمان",secInfo:"البيانات محفوظة في متصفحك فقط. يمكنك حمايتها بكلمة مرور (تشفير AES-256).",
+setPw:"تفعيل كلمة المرور",rmPw:"إلغاء كلمة المرور",pw:"كلمة المرور",pwOn:"التشفير مفعّل ✅",pwOff:"التشفير غير مفعّل",unlock:"فتح",wrongPw:"كلمة مرور خاطئة",pwSet:"تم تفعيل التشفير",pwRemoved:"تم إلغاء التشفير",pwShort:"6 أحرف على الأقل",pwWarn:"إذا نسيت كلمة المرور لا يمكن استرجاع البيانات.",
+reset:"مسح كل البيانات",confirmReset:"سيتم حذف كل البيانات نهائياً. متأكد؟",confirmDel:"متأكد من الحذف؟",days:"",locale:"ar-EG-u-nu-latn",
+salary:"راتب",freelance:"عمل حر",gift:"هدايا",food:"طعام",transport:"مواصلات",bills:"فواتير",shopping:"تسوق",health:"صحة",fun:"ترفيه",rent:"إيجار",savings:"ادخار"},
+en:{addTx:"+ Entry",dash:"Dashboard",tx:"Transactions",cats:"Categories",goals:"Savings goals",reports:"Reports",data:"Data",
+income:"Income",expense:"Expense",net:"Month net",balance:"Total balance",rate:"Savings rate",type:"Type",date:"Date",amount:"Amount",category:"Category",note:"Note",save:"Save",cancel:"Cancel",del:"Delete",edit:"Edit",
+month:"Month",byCat:"Expenses by category",limits:"Spending limits",noData:"No data",noLimit:"No limit",limit:"Monthly limit",over:"Over limit!",near:"Close to limit",
+newCat:"New category",catName:"Category name",catType:"Category type",addCat:"Add",delCat:"Delete category? Its transactions move to \"Other\".",other:"Other",
+newGoal:"+ New goal",goalName:"Goal name",target:"Target amount",saved:"Saved",deposit:"Add money",depositAmt:"Amount to add",deadline:"Deadline (optional)",done:"Goal reached 🎉",left:"left",editGoal:"Edit goal",
+last12:"Last 12 months",monthly:"Monthly report",total:"Total",search:"Search...",all:"All",currency:"Currency",
+exCsv:"Export CSV",exXlsx:"Export Excel",exJson:"JSON backup",imp:"Import (CSV / Excel / JSON)",imported:"Imported {n} entries",skipped:"Skipped {n} invalid rows",badFile:"Invalid file",
+csvHint:"Import columns: date, type, category, amount, note",secTitle:"Security",secInfo:"Data stays in this browser only. You can protect it with a password (AES-256 encryption).",
+setPw:"Enable password",rmPw:"Remove password",pw:"Password",pwOn:"Encryption on ✅",pwOff:"Encryption off",unlock:"Unlock",wrongPw:"Wrong password",pwSet:"Encryption enabled",pwRemoved:"Encryption removed",pwShort:"At least 6 characters",pwWarn:"If you forget the password the data cannot be recovered.",
+reset:"Erase all data",confirmReset:"This permanently deletes all data. Sure?",confirmDel:"Delete this?",days:"",locale:"en-US",
+salary:"Salary",freelance:"Freelance",gift:"Gifts",food:"Food",transport:"Transport",bills:"Bills",shopping:"Shopping",health:"Health",fun:"Fun",rent:"Rent",savings:"Savings"}};
+const KEY="moneyflow.v1";
+const DEF=()=>({lang:"ar",cur:"EGP",cats:[["salary","income"],["freelance","income"],["gift","income"],["food","expense",0],["transport","expense",0],["bills","expense",0],["shopping","expense",0],["health","expense",0],["fun","expense",0],["rent","expense",0]].map(([k,ty,l])=>({id:"d_"+k,key:k,name:null,type:ty,limit:l||0})),tx:[],goals:[]});
+let S=DEF(),KEYOBJ=null,SALT=null;let ui={tab:"dash",month:ym(new Date()),q:"",ftype:"all",fcat:"all"};
+function ym(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+const todayS=()=>{const d=new Date();return ym(d)+"-"+String(d.getDate()).padStart(2,"0")};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const t=(k,v)=>{let s=(I18N[S.lang]||I18N.ar)[k]??k;if(v)for(const a in v)s=s.replace("{"+a+"}",v[a]);return s};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cname=c=>c?(c.name??t(c.key)):"?";
+const fmt=n=>"<bdi>"+(Math.round(n*100)/100).toLocaleString(t("locale"),{maximumFractionDigits:2})+" "+esc(S.cur)+"</bdi>";
+const catOf=id=>S.cats.find(c=>c.id===id);
+/* ---- storage (optional AES-GCM) ---- */
+const b64=u=>btoa(String.fromCharCode(...u)),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function deriveKey(pw,salt){const m=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},m,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function persist(){if(KEYOBJ){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},KEYOBJ,new TextEncoder().encode(JSON.stringify(S))));
+  localStorage.setItem(KEY,JSON.stringify({enc:1,salt:b64(SALT),iv:b64(iv),ct:b64(ct)}))}else localStorage.setItem(KEY,JSON.stringify(S))}
+function save(){return persist()}
+function sane(d){if(!(d&&Array.isArray(d.cats)&&Array.isArray(d.tx)&&Array.isArray(d.goals)))return false;d.tx.forEach(x=>{x.amount=Number(x.amount)||0});d.goals.forEach(g=>{g.saved=Number(g.saved)||0;g.target=Number(g.target)||0});return true}
+async function boot(){let raw=null;try{raw=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ if(raw&&raw.enc){lockScreen(raw);return}
+ if(sane(raw))S=raw;render()}
+function lockScreen(raw){document.body.querySelector("main").innerHTML=`<div class="lock"><h3>🔒 MoneyFlow</h3><input id="lpw" type="password" placeholder="${t("pw")}" autocomplete="current-password"><button class="pr" id="lbtn">${t("unlock")}</button><p class="msg" id="lmsg"></p></div>`;
+ $("#tabs").innerHTML="";document.querySelector("header").style.display="none";
+ const go=async()=>{try{const salt=unb64(raw.salt);const k=await deriveKey($("#lpw").value,salt);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(raw.iv)},k,unb64(raw.ct));const d=JSON.parse(new TextDecoder().decode(pt));
+  S=d;KEYOBJ=k;SALT=salt;document.querySelector("header").style.display="";render()}catch(e){$("#lmsg").textContent=t("wrongPw")}};
+ $("#lbtn").onclick=go;$("#lpw").onkeydown=e=>{if(e.key==="Enter")go()}}
+/* ---- calculations ---- */
+function monthTx(m){return S.tx.filter(x=>x.date.slice(0,7)===m)}
+function sums(list){let i=0,e=0;list.forEach(x=>x.type==="income"?i+=x.amount:e+=x.amount);return{i,e,n:i-e}}
+function expByCat(list){const m={};list.filter(x=>x.type==="expense").forEach(x=>m[x.cat]=(m[x.cat]||0)+x.amount);return m}
+const COLORS=["#12805c","#3b82f6","#f59e0b","#ef4444","#8b5cf6","#06b6d4","#ec4899","#84cc16","#f97316","#64748b"];
+function months(n){const a=[];const d=new Date();d.setDate(1);for(let i=n-1;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);a.push(ym(x))}return a}
+function monthLabel(m){const[y,mo]=m.split("-");return new Date(+y,+mo-1,1).toLocaleDateString(t("locale"),{month:"long",year:"numeric"})}
+/* ---- views ---- */
+function monthPick(){const set=new Set([ui.month,...months(12),...S.tx.map(x=>x.date.slice(0,7))]);const ms=[...set].sort().reverse();
+ return `<div class="bar"><label>${t("month")}</label><select id="mSel">${ms.map(m=>`<option value="${m}" ${m===ui.month?"selected":""}>${monthLabel(m)}</option>`).join("")}</select></div>`}
+function donut(map){const ent=Object.entries(map).sort((a,b)=>b[1]-a[1]);const tot=ent.reduce((s,e)=>s+e[1],0);if(!tot)return `<div class="empty">${t("noData")}</div>`;
+ let off=0;const R=15.9155;let segs="";ent.forEach(([id,v],i)=>{const p=v/tot*100;segs+=`<circle r="${R}" cx="21" cy="21" fill="none" stroke="${COLORS[i%10]}" stroke-width="7" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${25-off}" class="seg"></circle>`;off+=p});
+ return `<div class="donut"><svg viewBox="0 0 42 42" width="150" height="150">${segs}</svg><div class="leg">${ent.map(([id,v],i)=>`<div><i style="background:${COLORS[i%10]}"></i>${esc(cname(catOf(id)))}: ${fmt(v)} <bdi>(${Math.round(v/tot*100)}%)</bdi></div>`).join("")}</div></div>`}
+function vDash(){const L=monthTx(ui.month),s=sums(L),map=expByCat(L);
+ const lim=S.cats.filter(c=>c.type==="expense"&&c.limit>0).map(c=>{const sp=map[c.id]||0,p=sp/c.limit*100;return `<div class="row"><span class="l">${esc(cname(c))}</span><span class="pb"><i class="${p>=100?"o":p>=80?"w":""}" style="width:${Math.min(100,p)}%"></i></span><span class="v ${p>=100?"ex":""}">${fmt(sp)} / ${fmt(c.limit)}</span></div>${p>=100?`<div class="ex" style="font-size:12px">⚠ ${esc(cname(c))}: ${t("over")}</div>`:p>=80?`<div style="font-size:12px;color:var(--wa)">⚠ ${esc(cname(c))}: ${t("near")}</div>`:""}`}).join("");
+ return monthPick()+`<div class="kpis"><div class="kpi"><b class="in" id="kIn">${fmt(s.i)}</b><span>${t("income")}</span></div><div class="kpi"><b class="ex" id="kEx">${fmt(s.e)}</b><span>${t("expense")}</span></div><div class="kpi"><b id="kNet">${fmt(s.n)}</b><span>${t("net")}</span></div><div class="kpi"><b id="kBal">${fmt(sums(S.tx).n)}</b><span>${t("balance")}</span></div><div class="kpi"><b id="kRate">${s.i?Math.round(s.n/s.i*100):0}%</b><span>${t("rate")}</span></div></div>
+ <div class="grid"><div class="box"><h4>${t("byCat")}</h4>${donut(map)}</div><div class="box"><h4>${t("limits")}</h4>${lim||`<div class="empty">${t("noLimit")}</div>`}</div></div>`}
+function vTx(){let L=S.tx.filter(x=>x.date.slice(0,7)===ui.month);if(ui.ftype!=="all")L=L.filter(x=>x.type===ui.ftype);if(ui.fcat!=="all")L=L.filter(x=>x.cat===ui.fcat);
+ if(ui.q){const q=ui.q.toLowerCase();L=L.filter(x=>((x.note||"")+" "+cname(catOf(x.cat))).toLowerCase().includes(q))}L.sort((a,b)=>b.date.localeCompare(a.date));
+ return monthPick()+`<div class="bar"><input id="q" type="search" placeholder="${t("search")}" value="${esc(ui.q)}"><select id="fType"><option value="all">${t("all")}</option><option value="income">${t("income")}</option><option value="expense">${t("expense")}</option></select><select id="fCat"><option value="all">${t("all")}</option>${S.cats.map(c=>`<option value="${c.id}">${esc(cname(c))}</option>`).join("")}</select></div>`+
+ (L.length?`<div class="tw"><table><tr><th>${t("date")}</th><th>${t("category")}</th><th>${t("note")}</th><th>${t("amount")}</th><th></th></tr>${L.map(x=>`<tr><td>${x.date}</td><td>${esc(cname(catOf(x.cat)))}</td><td>${esc(x.note)}</td><td class="${x.type==="income"?"in":"ex"}">${x.type==="income"?"+":"-"}${fmt(x.amount)}</td><td><button data-edit="${x.id}">${t("edit")}</button></td></tr>`).join("")}</table></div>`:`<div class="empty">${t("noData")}</div>`)}
+function vCats(){const row=c=>`<tr><td><input data-cn="${c.id}" value="${esc(cname(c))}" maxlength="40"></td><td>${t(c.type)}</td><td>${c.type==="expense"?`<input data-cl="${c.id}" type="number" min="0" step="1" value="${c.limit||0}" style="width:100px">`:"-"}</td><td><button class="dg" data-dc="${c.id}">${t("del")}</button></td></tr>`;
+ return `<div class="box" style="margin-bottom:12px"><h4>${t("newCat")}</h4><div class="bar"><input id="ncName" placeholder="${t("catName")}" maxlength="40"><select id="ncType"><option value="expense">${t("expense")}</option><option value="income">${t("income")}</option></select><button class="pr" id="ncAdd">${t("addCat")}</button></div></div>
+ <div class="tw"><table><tr><th>${t("catName")}</th><th>${t("type")}</th><th>${t("limit")}</th><th></th></tr>${S.cats.map(row).join("")}</table></div>`}
+function vGoals(){return `<div class="bar"><button class="pr" id="ngoal">${t("newGoal")}</button></div><div class="grid">`+(S.goals.map(g=>{const p=g.target?Math.min(100,g.saved/g.target*100):0;
+ return `<div class="box goal"><h4>${esc(g.name)}</h4><div class="pb"><i style="width:${p}%"></i></div><p>${fmt(g.saved)} / ${fmt(g.target)} (<b>${Math.round(p)}%</b>)${g.saved>=g.target?`<br>${t("done")}`:`<br>${fmt(g.target-g.saved)} ${t("left")}`}${g.deadline?`<br><small>${t("deadline").split(" (")[0]}: ${g.deadline}</small>`:""}</p>
+ <button data-dep="${g.id}">${t("deposit")}</button> <button data-ge="${g.id}">${t("edit")}</button> <button class="dg" data-gd="${g.id}">${t("del")}</button></div>`}).join("")||`<div class="empty">${t("noData")}</div>`)+`</div>`}
+function vRep(){const ms=months(12);const data=ms.map(m=>({m,...sums(monthTx(m))}));const mx=Math.max(1,...data.map(d=>Math.max(d.i,d.e)));
+ const cols=data.map(d=>`<div class="c"><div class="p"><i style="height:${d.i/mx*100}%;background:var(--in)"></i><i style="height:${d.e/mx*100}%;background:var(--ex)"></i></div>${d.m.slice(5)}</div>`).join("");
+ const L=monthTx(ui.month),s=sums(L),map=expByCat(L);const rows=Object.entries(map).sort((a,b)=>b[1]-a[1]).map(([id,v])=>`<tr><td>${esc(cname(catOf(id)))}</td><td>${fmt(v)}</td><td>${s.e?Math.round(v/s.e*100):0}%</td></tr>`).join("");
+ return monthPick()+`<div class="box" style="margin-bottom:12px"><h4>${t("last12")} <small><span class="in">■ ${t("income")}</span> <span class="ex">■ ${t("expense")}</span></small></h4><div class="cols">${cols}</div></div>
+ <div class="grid"><div class="box"><h4>${t("monthly")}: ${monthLabel(ui.month)}</h4><table id="repT"><tr><td>${t("income")}</td><td class="in" id="rIn">${fmt(s.i)}</td></tr><tr><td>${t("expense")}</td><td class="ex" id="rEx">${fmt(s.e)}</td></tr><tr><td>${t("net")}</td><td id="rNet"><b>${fmt(s.n)}</b></td></tr><tr><td>${t("rate")}</td><td>${s.i?Math.round(s.n/s.i*100):0}%</td></tr></table></div>
+ <div class="box"><h4>${t("byCat")}</h4>${rows?`<table>${rows}</table>`:`<div class="empty">${t("noData")}</div>`}</div></div>`}
+function vData(){return `<div class="box" style="margin-bottom:12px"><p><button class="pr" id="exCsv">${t("exCsv")}</button> <button id="exXlsx">${t("exXlsx")}</button> <button id="exJson">${t("exJson")}</button> <button id="imBtn">${t("imp")}</button></p><p style="color:var(--mu);font-size:13px">${t("csvHint")}</p><p class="msg" id="dmsg"></p></div>
+ <div class="box" style="margin-bottom:12px"><h4>${t("currency")}</h4><input id="cur" value="${esc(S.cur)}" maxlength="6" style="width:100px"></div>
+ <div class="box" style="margin-bottom:12px"><h4>${t("secTitle")}</h4><p>${t("secInfo")}</p><p><b>${KEYOBJ?t("pwOn"):t("pwOff")}</b></p>${KEYOBJ?`<button id="pwOff">${t("rmPw")}</button>`:`<input id="pw1" type="password" placeholder="${t("pw")}" autocomplete="new-password"> <button class="pr" id="pwOn">${t("setPw")}</button><p style="font-size:12px;color:var(--mu)">${t("pwWarn")}</p>`}<p class="msg" id="smsg"></p></div>
+ <button class="dg" id="reset">${t("reset")}</button>`}
+function render(){document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==="ar"?"rtl":"ltr";$("#lang").textContent=S.lang==="ar"?"EN":"عربي";
+ document.querySelectorAll("[data-i]").forEach(e=>e.textContent=t(e.dataset.i));
+ $("#tabs").innerHTML=[["dash"],["tx"],["cats"],["goals"],["reports"],["data"]].map(([k])=>`<button data-tab="${k}" class="${ui.tab===k?"on":""}">${t(k)}</button>`).join("");
+ $("#view").innerHTML={dash:vDash,tx:vTx,cats:vCats,goals:vGoals,reports:vRep,data:vData}[ui.tab]();
+ const f=$("#fType");if(f){f.value=ui.ftype;$("#fCat").value=ui.fcat}}
+/* ---- tx dialog ---- */
+let editing=null;
+function fillCats(type,sel){const f=$("#form");f.cat.innerHTML=S.cats.filter(c=>c.type===type).map(c=>`<option value="${c.id}">${esc(cname(c))}</option>`).join("");if(sel)f.cat.value=sel}
+function openTx(id){editing=id?S.tx.find(x=>x.id===id):null;const f=$("#form");const x=editing||{type:"expense",date:ui.month===ym(new Date())?todayS():ui.month+"-01",amount:"",cat:null,note:""};
+ f.type.innerHTML=`<option value="expense">${t("expense")}</option><option value="income">${t("income")}</option>`;f.type.value=x.type;fillCats(x.type,x.cat);f.date.value=x.date;f.amount.value=x.amount;f.note.value=x.note||"";
+ $("#dtitle").textContent=t(editing?"edit":"addTx").replace("+ ","");$("#dDel").style.display=editing?"":"none";$("#dlg").showModal()}
+$("#form").type.onchange=e=>fillCats(e.target.value);
+$("#dCancel").onclick=()=>$("#dlg").close();
+$("#dSave").onclick=async e=>{const f=$("#form");if(!f.reportValidity())return;e.preventDefault();const a=+f.amount.value;if(!(a>0)||!f.cat.value)return;
+ const o={type:f.type.value,date:f.date.value,amount:Math.round(a*100)/100,cat:f.cat.value,note:f.note.value.trim()};
+ if(editing)Object.assign(editing,o);else S.tx.push({id:uid(),...o});ui.month=o.date.slice(0,7);await save();$("#dlg").close();render()};
+$("#dDel").onclick=async()=>{if(confirm(t("confirmDel"))){S.tx=S.tx.filter(x=>x!==editing);await save();$("#dlg").close();render()}};
+$("#addTx").onclick=()=>openTx();
+$("#lang").onclick=async()=>{S.lang=S.lang==="ar"?"en":"ar";await save();render()};
+/* goals dialog */
+let gMode=null,gId=null;
+function openGoal(mode,id){gMode=mode;gId=id;const g=S.goals.find(x=>x.id===id);const full=mode!=="dep";
+ $("#gtitle").textContent=mode==="dep"?t("deposit"):mode==="edit"?t("editGoal"):t("newGoal").replace("+ ","");
+ $("#glab").textContent=t("goalName");$("#gname").style.display=$("#glab").style.display=full?"":"none";$("#gname").value=g?g.name:"";
+ $("#glab2").textContent=mode==="dep"?t("depositAmt"):t("target");$("#gnum").value=mode==="edit"?g.target:"";
+ $("#gdate").style.display=$("#glab3").style.display=full?"":"none";$("#gdate").value=g&&g.deadline||"";$("#gdlg")&&$("#gdlg").showModal()}
+$("#gCancel").onclick=()=>$("#gdlg").close();
+$("#gSave").onclick=async e=>{e.preventDefault();const n=+$("#gnum").value;if(!(n>0))return;
+ if(gMode==="dep"){const g=S.goals.find(x=>x.id===gId);g.saved=Math.round((g.saved+n)*100)/100}
+ else{const name=$("#gname").value.trim();if(!name)return;if(gMode==="edit"){const g=S.goals.find(x=>x.id===gId);Object.assign(g,{name,target:n,deadline:$("#gdate").value})}else S.goals.push({id:uid(),name,target:n,saved:0,deadline:$("#gdate").value})}
+ await save();$("#gdlg").close();render()};
+/* ---- CSV / XLSX ---- */
+const csvQ=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+function rowsOut(){return[["date","type","category","amount","note"],...S.tx.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.date,x.type,cname(catOf(x.cat)),x.amount,x.note||""])]}
+function toCSV(){return "\ufeff"+rowsOut().map(r=>r.map(csvQ).join(",")).join("\r\n")}
+function parseCSV(txt){txt=txt.replace(/^\ufeff/,"");const rows=[];let r=[],f="",q=false;const sep=(txt.split("\n")[0].match(/;/g)||[]).length>(txt.split("\n")[0].match(/,/g)||[]).length?";":",";
+ for(let i=0;i<txt.length;i++){const c=txt[i];if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===sep){r.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&txt[i+1]==="\n")i++;r.push(f);f="";if(r.some(x=>x!==""))rows.push(r);r=[]}else f+=c}
+ if(f!==""||r.length){r.push(f);if(r.some(x=>x!==""))rows.push(r)}return rows}
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=crcT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+ for(const f of files){const nm=enc.encode(f.name),d=enc.encode(f.data),crc=crc32(d);
+  const lh=new DataView(new ArrayBuffer(30));lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint32(14,crc,true);lh.setUint32(18,d.length,true);lh.setUint32(22,d.length,true);lh.setUint16(26,nm.length,true);
+  parts.push(new Uint8Array(lh.buffer),nm,d);
+  const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint32(16,crc,true);ch.setUint32(20,d.length,true);ch.setUint32(24,d.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+  cen.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+d.length}
+ const cs=cen.reduce((s,a)=>s+a.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
+const xesc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"");
+const colL=i=>String.fromCharCode(65+i);
+function toXLSX(){const rows=rowsOut();const sd=rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>typeof v==="number"?`<c r="${colL(ci)}${ri+1}"><v>${v}</v></c>`:`<c r="${colL(ci)}${ri+1}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`).join("")+`</row>`).join("");
+ return zip([{name:"[Content_Types].xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`},
+ {name:"_rels/.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+ {name:"xl/workbook.xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Transactions" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+ {name:"xl/_rels/workbook.xml.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`},
+ {name:"xl/worksheets/sheet1.xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sd}</sheetData></worksheet>`}])}
+async function unzip(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw 0;
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={};
+ for(let i=0;i<n;i++){const m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+  const name=new TextDecoder().decode(u.slice(p+46,p+46+nl));const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true);const raw=u.slice(ds,ds+cs);
+  if(/^xl\/(worksheets\/sheet1\.xml|sharedStrings\.xml|workbook\.xml)$/.test(name)){let d=raw;if(m===8){const s=new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"));d=new Uint8Array(await new Response(s).arrayBuffer())}out[name]=new TextDecoder().decode(d)}
+  p+=46+nl+el+cl}return out}
+async function parseXLSX(buf){const f=await unzip(buf);let sheet=f["xl/worksheets/sheet1.xml"];if(!sheet)throw 0;const P=x=>new DOMParser().parseFromString(x,"application/xml");
+ const ss=[];if(f["xl/sharedStrings.xml"])P(f["xl/sharedStrings.xml"]).querySelectorAll("si").forEach(si=>ss.push([...si.querySelectorAll("t")].map(x=>x.textContent).join("")));
+ const rows=[];P(sheet).querySelectorAll("row").forEach(r=>{const a=[];r.querySelectorAll("c").forEach(c=>{const ref=c.getAttribute("r")||"";const m=ref.match(/^([A-Z]+)/);let ci=0;if(m)for(const ch of m[1])ci=ci*26+ch.charCodeAt(0)-64;ci=m?ci-1:a.length;
+  const ty=c.getAttribute("t");let v;if(ty==="s")v=ss[+c.querySelector("v").textContent];else if(ty==="inlineStr")v=[...c.querySelectorAll("t")].map(x=>x.textContent).join("");else{const ve=c.querySelector("v");v=ve?ve.textContent:"";if(ty!=="str"&&v!==""&&!isNaN(v))v=+v}a[ci]=v});rows.push(Array.from(a,x=>x??""))});return rows}
+function normDate(v){if(typeof v==="number"&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*86400000));return d.toISOString().slice(0,10)}
+ v=String(v).trim();let m=v.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
+ m=v.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");return null}
+function importRows(rows){if(rows.length<2)return null;const H=rows[0].map(h=>String(h).trim().toLowerCase());
+ const idx=(...k)=>H.findIndex(h=>k.includes(h));const iD=idx("date","التاريخ"),iT=idx("type","النوع"),iC=idx("category","التصنيف"),iA=idx("amount","المبلغ"),iN=idx("note","ملاحظة","description");
+ if(iD<0||iA<0)return null;let ok=0,bad=0;
+ for(const r of rows.slice(1)){const date=normDate(r[iD]);let a=typeof r[iA]==="number"?r[iA]:parseFloat(String(r[iA]).replace(/,/g,""));if(!date||!isFinite(a)||a===0){bad++;continue}
+  let ty=iT>=0?String(r[iT]).trim().toLowerCase():"";ty=["income","دخل","in"].includes(ty)?"income":["expense","مصروف","out"].includes(ty)?"expense":(a<0?"expense":"expense");
+  if(iT>=0&&!["income","expense"].includes(ty))ty="expense";a=Math.abs(a);
+  const cn=iC>=0?String(r[iC]).trim():"";let c=S.cats.find(c=>c.type===ty&&cname(c).toLowerCase()===cn.toLowerCase());
+  if(!c){const nm=cn||t("other");c=S.cats.find(c=>c.type===ty&&cname(c).toLowerCase()===nm.toLowerCase());if(!c){c={id:uid(),key:null,name:nm,type:ty,limit:0};S.cats.push(c)}}
+  S.tx.push({id:uid(),type:ty,date,amount:Math.round(a*100)/100,cat:c.id,note:iN>=0?String(r[iN]).trim():""});ok++}
+ return{ok,bad}}
+function download(name,data,type){const a=document.createElement("a");a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function otherCat(type){let c=S.cats.find(c=>c.type===type&&c.key==="other");if(!c){c={id:uid(),key:"other",name:null,type,limit:0};S.cats.push(c)}return c}
+/* ---- events ---- */
+document.addEventListener("change",async e=>{const g=s=>e.target.closest(s);
+ if(g("#mSel")){ui.month=e.target.value;render()}
+ else if(g("#fType")){ui.ftype=e.target.value;render()}else if(g("#fCat")){ui.fcat=e.target.value;render()}
+ else if(g("[data-cn]")){const c=catOf(e.target.dataset.cn);const v=e.target.value.trim();if(v){c.name=v;await save()}render()}
+ else if(g("[data-cl]")){catOf(e.target.dataset.cl).limit=Math.max(0,+e.target.value||0);await save();render()}
+ else if(g("#cur")){S.cur=e.target.value.trim()||"EGP";await save();render()}});
+document.addEventListener("input",e=>{if(e.target.id==="q"){ui.q=e.target.value;const p=e.target.selectionStart;render();$("#q").focus();$("#q").setSelectionRange(p,p)}});
+document.addEventListener("click",async e=>{const g=s=>e.target.closest(s);let el;
+ if(el=g("[data-tab]")){ui.tab=el.dataset.tab;render()}
+ else if(el=g("[data-edit]"))openTx(el.dataset.edit);
+ else if(g("#ncAdd")){const n=$("#ncName").value.trim();if(n){S.cats.push({id:uid(),key:null,name:n,type:$("#ncType").value,limit:0});await save();render()}}
+ else if(el=g("[data-dc]")){if(!confirm(t("delCat")))return;const c=catOf(el.dataset.dc);const o=otherCat(c.type);if(o.id!==c.id){S.tx.forEach(x=>{if(x.cat===c.id)x.cat=o.id});S.cats=S.cats.filter(x=>x.id!==c.id)}await save();render()}
+ else if(g("#ngoal"))openGoal("new");else if(el=g("[data-dep]"))openGoal("dep",el.dataset.dep);else if(el=g("[data-ge]"))openGoal("edit",el.dataset.ge);
+ else if(el=g("[data-gd]")){if(confirm(t("confirmDel"))){S.goals=S.goals.filter(x=>x.id!==el.dataset.gd);await save();render()}}
+ else if(g("#exCsv"))download("moneyflow-"+todayS()+".csv",toCSV(),"text/csv;charset=utf-8");
+ else if(g("#exXlsx"))download("moneyflow-"+todayS()+".xlsx",toXLSX());
+ else if(g("#exJson"))download("moneyflow-backup-"+todayS()+".json",JSON.stringify(S,null,2),"application/json");
+ else if(g("#imBtn"))$("#impFile").click();
+ else if(g("#pwOn")){const p=$("#pw1").value;if(p.length<6){$("#smsg").textContent=t("pwShort");return}SALT=crypto.getRandomValues(new Uint8Array(16));KEYOBJ=await deriveKey(p,SALT);await save();render();$("#smsg").textContent=t("pwSet")}
+ else if(g("#pwOff")){KEYOBJ=null;SALT=null;await save();render();$("#smsg").textContent=t("pwRemoved")}
+ else if(g("#reset")){if(confirm(t("confirmReset"))){const k=KEYOBJ,s=SALT,l=S.lang;S=DEF();S.lang=l;KEYOBJ=k;SALT=s;await save();render()}}});
+$("#impFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let msg=t("badFile");
+ try{const nm=f.name.toLowerCase();
+  if(nm.endsWith(".json")){const d=JSON.parse(await f.text());if(d.tx.every(x=>x.id&&x.date&&isFinite(x.amount)&&x.cat)&&sane(d)){const k=KEYOBJ,s=SALT;S=d;KEYOBJ=k;SALT=s;await save();msg=t("imported",{n:d.tx.length})}}
+  else{const rows=nm.endsWith(".xlsx")?await parseXLSX(await f.arrayBuffer()):parseCSV(await f.text());const snap=JSON.stringify(S);const r=importRows(rows);if(r&&r.ok){await save();msg=t("imported",{n:r.ok})+(r.bad?" - "+t("skipped",{n:r.bad}):"")}else S=JSON.parse(snap)}
+ }catch(err){}
+ ui.tab="data";render();$("#dmsg").textContent=msg};
+boot();
+</script>
+</body>
+</html>
